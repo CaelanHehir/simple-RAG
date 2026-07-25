@@ -1,0 +1,18 @@
+[project]
+name = "r-a-g"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+requires-python = "==3.12.*"
+dependencies = [
+    "flake8",
+    "mypy",
+    "numpy",
+    "pydantic",
+    "uuid",
+    "torch",
+    "transformers",
+    "fire",
+    "accelerate",
+    "tqdm"
+]

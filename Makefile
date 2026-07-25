@@ -1,0 +1,124 @@
+# General setup
+VENV = .venv
+PYTHON = $(VENV)/bin/python
+PIP = $(VENV)/bin/pip
+
+OUTPUT = data/processed
+
+REQUIREMENTS = data/requirements/requirements.txt
+
+MYPY_FLAGS = --strict --no-error-summary
+
+
+# Caches
+CACHE_ROOT = .cache
+UV_CACHE = $(CACHE_ROOT)/uv
+HF_CACHE = $(CACHE_ROOT)/huggingface
+PIP_CACHE = $(CACHE_ROOT)/pip
+XDG_CACHE = $(CACHE_ROOT)/xdg
+TORCH_CACHE = $(CACHE_ROOT)/torch
+
+UV_CACHE_DIR = $(CURDIR)/$(UV_CACHE)
+HF_CACHE_DIR = $(CURDIR)/$(HF_CACHE)
+PIP_CACHE_DIR = $(CURDIR)/$(PIP_CACHE)
+XDG_CACHE_DIR = $(CURDIR)/$(XDG_CACHE)
+TORCH_CACHE_DIR = $(CURDIR)/$(TORCH_CACHE)
+
+UV_SETUP = UV_CACHE_DIR="$(UV_CACHE_DIR)" UV_LINK_MODE=copy
+HF_SETUP = HF_HOME="$(HF_CACHE_DIR)" HUGGINGFACE_HUB_CACHE="$(HF_CACHE_DIR)/hub" TRANSFORMERS_CACHE="$(HF_CACHE_DIR)/transformers"
+PIP_SETUP = PIP_CACHE_DIR="$(PIP_CACHE_DIR)"
+TORCH_SETUP = TORCH_HOME="$(TORCH_CACHE_DIR)"
+
+CACHE_SETUP = XDG_CACHE_HOME="$(XDG_CACHE_DIR)" $(UV_SETUP) $(HF_SETUP) $(PIP_SETUP) $(TORCH_SETUP)
+
+
+# Make clean target files
+TRASH = src/__pycache__ src/chunking/__pycache__ src/indexing/__pycache__ src/design/__pycache__ src/responses/__pycache__ __pycache__ \
+		exams evaluations data/moulinette \
+		.mypy_cache \
+		$(CACHE_ROOT) \
+		$(VENV) $(OUTPUT)/bm25_index $(OUTPUT)/chunks data/output data/processed
+
+
+# ANSI codes
+GREEN = \033[0;32m
+RED = \033[0;31m
+YELLOW = \033[0;33m
+BOLD = \033[1m
+
+SUCCESS = \033[1;92m
+RESET = \033[0m
+
+
+# Make targets
+
+install:
+	@echo "$(BOLD)Initializing project environment:$(RESET)"
+
+	@echo "$(YELLOW)Creating virtual environment...$(RESET)"
+	@python3 -m venv $(VENV) > /dev/null 2>&1
+	@echo "$(GREEN)Virtual environment setup complete\n$(RESET)"
+
+	@mkdir -p "$(UV_CACHE_DIR)" "$(HF_CACHE_DIR)/hub" "$(HF_CACHE_DIR)/transformers" "$(PIP_CACHE_DIR)" "$(XDG_CACHE_DIR)" "$(TORCH_CACHE_DIR)"
+
+	@echo "$(YELLOW)Installing dependencies...$(RESET)"
+	@$(CACHE_SETUP) uv sync
+	@echo "$(GREEN)All dependencies successfully installed$(RESET)"
+
+	@echo "\n$(SUCCESS)Project can now be run safely!$(RESET)"
+
+
+run:
+	@$(CACHE_SETUP) uv run python -m src
+
+run-index:
+	@$(CACHE_SETUP) uv run python -m src index $(ARGS)
+
+run-search:
+	@$(CACHE_SETUP) uv run python -m src search "$(ARGS)"
+
+run-search-dataset:
+	@$(CACHE_SETUP) uv run python -m src search_dataset "$(ARGS)"
+
+run-answer:
+	@$(CACHE_SETUP) uv run python -m src answer "$(ARGS)"
+
+run-answer-dataset:
+	@$(CACHE_SETUP) uv run python -m src answer_dataset "$(ARGS)"
+
+
+lint:
+	@echo "$(BOLD)Verifying project source code:$(RESET)"
+
+	@echo "$(YELLOW)Running flake8...$(RESET)"
+	@$(CACHE_SETUP) $(PYTHON) -m flake8 src
+	@echo "$(GREEN)No norm errors found$(RESET)"
+
+	@echo "\n$(YELLOW)Running mypy...$(RESET)"
+	@$(CACHE_SETUP) $(PYTHON) -m mypy src $(MYPY_FLAGS)
+	@echo "$(GREEN)No typing errors found$(RESET)"
+
+	@echo "\n$(SUCCESS)Success: no errors found in source code!$(RESET)"
+
+
+debug:
+	@$(CACHE_SETUP) $(PYTHON) -m pdb -m src
+
+
+clean:
+	@echo "$(YELLOW)Initiating cleanup operation...$(RESET)"
+	@found=0; \
+	for i in $(TRASH); do \
+		if [ -d "$$i" ]; then \
+			echo " - Removed directory $(RED)'$$i'$(RESET)"; \
+			found=1; \
+		elif [ -e "$$i" ]; then \
+			echo " - Removed file $(RED)'$$i'$(RESET)"; \
+			found=1; \
+		fi; \
+	done; \
+	if [ $$found -eq 0 ]; then \
+		echo "$(GREEN)Nothing to clean :)$(RESET)"; \
+	fi
+	@rm -rf $(TRASH)
+	@echo "$(SUCCESS)\nCleanup complete!$(RESET)"
