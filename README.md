@@ -116,7 +116,7 @@ Out of all the different problems I faced during this project, coding the BM25 a
 
 Another difficulty was actually putting the whole thing together at the end with the CLI. A few things had to be changed, which involved going through all the work I had done since the beginning.
 
-Finally, Implementing the language model using `torch` and `transformers` was quite a challenge, and I used AI much more than usual to figure out how to use the libraries and implement things like stopping criteria.
+Finally, implementing the language model using `torch` and `transformers` was quite a challenge, and I used AI much more than usual to figure out how to use the libraries and implement things like stopping criteria.
 
 
 ## Example Usage
