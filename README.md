@@ -11,7 +11,7 @@ If only this tragedy could have been avoided... If only there were some way to m
 
 
 # Description
-RAG, or Retrieval Augmented Generation, does exactly what the name implies: it improves a Language Model's ability to generate coherent answers to questions about a given database by searching through the its content and finding the documents most relevant to the question at hand. This way, the model only has to look through five to ten documents, as opposed to thousands.
+RAG, or Retrieval Augmented Generation, does exactly what the name implies: it improves a Language Model's ability to generate coherent answers to questions about a given database by searching through its content and finding the documents most relevant to the question at hand. This way, the model only has to look through five to ten documents, as opposed to thousands.
 
 Sounds simple enough, but there are two important caveats: the algorithm must be able to find the relevant documents quickly, while also maintaining a certain level of accuracy. In order to make sure both of these conditions are met, we need to use something called a Retrieval Algorithm, (which is where the 'R' in RAG comes from).
 
@@ -51,7 +51,7 @@ Raw files (vLLM repo)
   Qwen3-0.6B and generates a structured answer
 ```
 
-The the entry point to the program is a CLI implemented using the Fire library. It supports the following commands: `index`, `search`, `search_dataset`, `answer`, `answer_dataset`, and `evaluate`. Pydantic models are used to enforce type safety and JSON schema consistency throughout the pipeline.
+The entry point to the program is a CLI implemented using the Fire library. It supports the following commands: `index`, `search`, `search_dataset`, `answer`, `answer_dataset`, and `evaluate`. Pydantic models are used to enforce type safety and JSON schema consistency throughout the pipeline.
 
 
 ## Chunking Strategy
@@ -67,7 +67,7 @@ Chunks store their `file_path`, `first_character_index`, and `last_character_ind
 
 
 ## Retrieval Method
-Retrieval is implemented using **BM25**, the 25th iteration of the Okapi Best Matching algorithm. BM25 works similarly to the TF-IDF (Term Frequency - Inverse Document Frequency) algorithm. Essentially, a query term in ranked high when it appears a often in a specific document, but rarely across the entire corpus. When a query is given, the algorithm scores each term based on importance, then finds the most relevant documents to said query by looking for the important words.
+Retrieval is implemented using **BM25**, the 25th iteration of the Okapi Best Matching algorithm. BM25 works similarly to the TF-IDF (Term Frequency - Inverse Document Frequency) algorithm. Essentially, a query term is ranked highly when it appears often in a specific document, but rarely across the entire corpus. When a query is given, the algorithm scores each term based on importance, then finds the most relevant documents to said query by looking for the important words.
 
 TF-IDF stops here, but BM25 adds two additional factors: document length, and term frequency saturation. Put simply, a term appearing 5 times in a short document is more notable than a term appearing the same number of times in a very long document, and a term appearing 100 times in a document is not proportionally 100 times more relevant than appearing once (diminishing returns). These improvements are controlled by two tunable parameters: `b` for document length normalization and `k1` for term saturation.
 
@@ -106,13 +106,13 @@ The system meets the minimum required thresholds (80% recall@5 on docs, 50% on c
 ## Design Decisions
 Before starting the project, I was convinced by a friend to implement the BM25 algorithm from scratch, instead of using the existing library that does all the complicated stuff automatically. This turned out to be a very interesting learning experience, and the final result is more than satisfactory, achieving solid recall@k metrics despite having a faster load time than the existing `bm25s` library.
 
-My plan of action had 4 steps that I implemented in order: Chunking, BM25, answer generation, and the CLI. By separating the work this way, the project became much more manageable that it initially seemed.
+My plan of action had 4 steps that I implemented in order: Chunking, BM25, answer generation, and the CLI. By separating the work this way, the project became much more manageable than it initially seemed.
 
 A config file with a few global variables is used to set default values for the BM25 constants and different file paths
 
 
 ## Challenges Faced
-Out of all the different problems I faced during this project, coding the BM25 algorithm from scratch stands out as the most difficult. If you read the formula from the [Retrieval Method](#retrieval-method) section, you can probably understand why. It was quite difficult to understand the formula, which required many different independant calculations to be done before finally putting them all together into a few abominable lines of code.
+Out of all the different problems I faced during this project, coding the BM25 algorithm from scratch stands out as the most difficult. If you read the formula from the [Retrieval Method](#retrieval-method) section, you can probably understand why. It was quite difficult to understand the formula, which required many different independent calculations to be done before finally putting them all together into a few abominable lines of code.
 
 Another difficulty was actually putting the whole thing together at the end with the CLI. A few things had to be changed, which involved going through all the work I had done since the beginning.
 
