@@ -1,6 +1,3 @@
-*This project has been created as part of the 42 curriculum by chehir*
-
-
 # Introduction
 Picture this: you are a Large Language Model whose task is to serve as a McDonald's customer support agent, and one day a client asks you what allergens are in a Double Cheese Bacon Deluxe. Your training data mentioned nothing about this though, so you try looking through the McDonald's database. You burn through the daily token budget, parsing hundreds of thousands of lines of employee manuals, legal documents, and other irrelevant garbage until eventually, you stumble across an outdated menu from 2013 that mentions the ingredients for the Double Cheeseburger Deluxe, which is not sold anymore. Close enough. After 10 minutes of loading, you tell the client that the allergens are wheat, milk, eggs, and sesame... Alas, the Double Cheese Bacon Deluxe also contains soy, and the client in question happened to have a severe soy allergy. An ambulance is called, but they couldn't make it in time. The client unfortunately passes away, but worse than that, McDonald's now has to shell out $1,000,000 of settlement money to their family to avoid being sued, all because of your mistake.
 
@@ -248,34 +245,6 @@ Answer a dataset from saved search results:
 ```bash
 uv run python -m src answer_dataset --student_search_results_path data/output/search_results/dataset_docs_public.json --save_directory data/output/answer_results
 ```
-
-## Running the Evaluation Scripts
-
-### 1. Retrieval Evaluation
-
-Tests indexing time, retrieval throughput, and recall@k performance on the private datasets.
-
-```bash
-./exams/scripts/exam_retrieval.sh --student-path /path/to/project --moulinette-path /path/to/moulinette
-```
-
-### 2. Edge Case Testing
-
-Tests that the system handles degenerate inputs (empty queries, gibberish, k=0, bad paths) without crashing with Python tracebacks.
-
-```bash
-./exams/scripts/exam_edge_cases.sh --student-path /path/to/project
-```
-
-### 3. Answer Quality Examination
-
-Semi-automated answer quality check. Lists valid questions, lets the corrector select 3, and runs answer generation for manual review.
-
-```bash
-./exams/scripts/exam_answer.sh --student-path /path/to/project --moulinette-path /path/to/moulinette
-```
-
-
 
 # Resources
 
