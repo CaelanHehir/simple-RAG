@@ -34,7 +34,6 @@ CACHE_SETUP = XDG_CACHE_HOME="$(XDG_CACHE_DIR)" $(UV_SETUP) $(HF_SETUP) $(PIP_SE
 
 # Make clean target files
 TRASH = src/__pycache__ src/chunking/__pycache__ src/indexing/__pycache__ src/design/__pycache__ src/responses/__pycache__ __pycache__ \
-		exams evaluations data/moulinette \
 		.mypy_cache \
 		$(CACHE_ROOT) \
 		$(VENV) $(OUTPUT)/bm25_index $(OUTPUT)/chunks data/output data/processed
