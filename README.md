@@ -1,4 +1,23 @@
-# Introduction
+# Simple RAG
+
+A RAG pipeline over the vLLM codebase using a custom NumPy BM25 indexer, AST-aware Python chunking, and local `Qwen/Qwen3-0.6B` inference for answer generation. Achieves **0.80 Recall@5** on docs and **0.69 Recall@5** on code.
+
+## Quickstart
+
+**Prerequisites:** Python 3.10+ and `uv`.
+
+```bash
+make install
+make download-data
+uv run python -m src index
+uv run python -m src answer "What is prefix caching in vLLM?"
+```
+
+Run `make clean` to remove the downloaded vLLM archive/directory, generated indices, caches, and virtual environment.
+
+---
+
+## Introduction
 Picture this: you are a Large Language Model whose task is to serve as a McDonald's customer support agent, and one day a client asks you what allergens are in a Double Cheese Bacon Deluxe. Your training data mentioned nothing about this though, so you try looking through the McDonald's database. You burn through the daily token budget, parsing hundreds of thousands of lines of employee manuals, legal documents, and other irrelevant garbage until eventually, you stumble across an outdated menu from 2013 that mentions the ingredients for the Double Cheeseburger Deluxe, which is not sold anymore. Close enough. After 10 minutes of loading, you tell the client that the allergens are wheat, milk, eggs, and sesame... Alas, the Double Cheese Bacon Deluxe also contains soy, and the client in question happened to have a severe soy allergy. An ambulance is called, but they couldn't make it in time. The client unfortunately passes away, but worse than that, McDonald's now has to shell out $1,000,000 of settlement money to their family to avoid being sued, all because of your mistake.
 
 If only this tragedy could have been avoided... If only there were some way to make sure the AI generates fast and accurate answers to customer queries, but without having to spend time and money training it on the company's database.
@@ -218,6 +237,19 @@ Saved student_search_results_and_answer to data/output/search_results_and_answer
 
 
 # Instructions
+
+## Setup & Dataset
+
+Install dependencies and download the vLLM `v0.10.1` codebase into `data/raw/vllm-0.10.1`:
+```bash
+make install
+make download-data
+```
+
+To remove the downloaded vLLM source, generated indices, caches, and virtual environment:
+```bash
+make clean
+```
 
 ## Running the Project
 

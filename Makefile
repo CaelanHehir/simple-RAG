@@ -4,6 +4,10 @@ PYTHON = $(VENV)/bin/python
 PIP = $(VENV)/bin/pip
 
 OUTPUT = data/processed
+DATA_DIR = data/raw
+VLLM_ZIP = $(DATA_DIR)/vllm-0.10.1.zip
+VLLM_DIR = $(DATA_DIR)/vllm-0.10.1
+VLLM_URL = https://github.com/vllm-project/vllm/archive/refs/tags/v0.10.1.zip
 
 REQUIREMENTS = data/requirements/requirements.txt
 
@@ -36,7 +40,7 @@ CACHE_SETUP = XDG_CACHE_HOME="$(XDG_CACHE_DIR)" $(UV_SETUP) $(HF_SETUP) $(PIP_SE
 TRASH = src/__pycache__ src/chunking/__pycache__ src/indexing/__pycache__ src/design/__pycache__ src/responses/__pycache__ __pycache__ \
 		.mypy_cache \
 		$(CACHE_ROOT) \
-		$(VENV) $(OUTPUT)/bm25_index $(OUTPUT)/chunks data/output data/processed
+		$(VENV) $(OUTPUT)/bm25_index $(OUTPUT)/chunks data/output data/processed $(VLLM_DIR) $(VLLM_ZIP)
 
 
 # ANSI codes
@@ -65,6 +69,15 @@ install:
 	@echo "$(GREEN)All dependencies successfully installed$(RESET)"
 
 	@echo "\n$(SUCCESS)Project can now be run safely!$(RESET)"
+
+
+download-data:
+	@echo "$(YELLOW)Downloading vLLM v0.10.1 source archive...$(RESET)"
+	@mkdir -p $(DATA_DIR)
+	@curl -L -o $(VLLM_ZIP) $(VLLM_URL)
+	@echo "$(YELLOW)Extracting archive...$(RESET)"
+	@unzip -q -o $(VLLM_ZIP) -d $(DATA_DIR)
+	@echo "$(GREEN)vLLM source ready at $(VLLM_DIR)$(RESET)"
 
 
 run:
