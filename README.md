@@ -272,4 +272,4 @@ make lint
 [SciPy Sparse Matrices documentation](https://docs.scipy.org/doc/scipy/reference/sparse.html)
 
 ### AI
-Throughout this project, AI was used to get personalized explanations to questions about the subject, proper chunking strategies, the bm25 algorithm, sparse matrices, and good CLI practices. It also played a large role in the language model implementation for answer generation.
+Throughout this project, AI was used to get personalized explanations to questions about the subject, proper chunking strategies, the bm25 algorithm, and sparse matrices. It also played a large role in the language model implementation for answer generation, as well as for writing unit tests and improving the CLI.
