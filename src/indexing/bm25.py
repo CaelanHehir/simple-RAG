@@ -3,6 +3,7 @@ import numpy
 from typing import List
 from pathlib import Path
 from tqdm.auto import tqdm  # type: ignore[import-untyped]
+from scipy.sparse import csc_matrix, load_npz, save_npz
 from src.indexing.indexer import split_identifier as get_query_terms
 from src.design.data_models import (MinimalSource, UnansweredQuestion,
                                     MinimalSearchResults, StudentSearchResults)
@@ -23,7 +24,7 @@ class Best_Matcher:
         term_dict: Dictionary mapping terms to their token IDs.
         chunk_data: List of MinimalSource chunks indexed.
     """
-    def __init__(self, tf_matrix: numpy.ndarray, idf_vector: numpy.ndarray,
+    def __init__(self, tf_matrix: csc_matrix, idf_vector: numpy.ndarray,
                  avgdl: float, term_dict: dict[str, int],
                  chunk_data: List[MinimalSource],
                  chunk_lengths: numpy.ndarray | None = None) -> None:
@@ -33,8 +34,8 @@ class Best_Matcher:
         self.term_dict = term_dict
         self.chunk_data = chunk_data
         if chunk_lengths is None:
-            self.chunk_lengths: numpy.ndarray = numpy.sum(
-                tf_matrix, axis=1, keepdims=True)
+            self.chunk_lengths: numpy.ndarray = numpy.asarray(
+                tf_matrix.sum(axis=1)).reshape(-1, 1)
         else:
             self.chunk_lengths = chunk_lengths.reshape(-1, 1)
 
@@ -68,9 +69,9 @@ class Best_Matcher:
                 term_ids.append(self.term_dict[term])
 
         if not term_ids:
-            return numpy.zeros(len(self.tf_matrix))
+            return numpy.zeros(self.tf_matrix.shape[0])
 
-        tf = self.tf_matrix[:, term_ids].astype(numpy.float32)
+        tf = self.tf_matrix[:, term_ids].toarray().astype(numpy.float32)
         idf = self.idf_vector[term_ids]
 
         norm = config.TF_K1 * (
@@ -138,7 +139,7 @@ def calculate_avg_len(tf_matrix: numpy.ndarray) -> float:
     Returns:
         Average length of all chunks.
     """
-    chunk_lengths = numpy.sum(tf_matrix, axis=1)
+    chunk_lengths = numpy.asarray(tf_matrix.sum(axis=1))
     average = numpy.mean(chunk_lengths)
     return float(average)
 
@@ -149,7 +150,7 @@ def index_exists() -> bool:
     Returns:
         True if all index files exist, False otherwise.
     """
-    return (Path(f"{config.BM25_INDEX_PATH}/tf_matrix.npy").exists() and
+    return (Path(f"{config.BM25_INDEX_PATH}/tf_matrix.npz").exists() and
             Path(f"{config.BM25_INDEX_PATH}/idf_vector.npy").exists() and
             Path(f"{config.BM25_INDEX_PATH}/avgdl.npy").exists() and
             Path(f"{config.BM25_INDEX_PATH}/term_dict.json").exists() and
@@ -165,8 +166,8 @@ def load_bm25_index() -> "Best_Matcher":
     """
     with tqdm(total=6, desc="Loading bm25 index", unit="step") as progress:
         progress.set_postfix_str("loading tf matrix")
-        tf_matrix = numpy.load(f"{config.BM25_INDEX_PATH}/tf_matrix.npy",
-                               mmap_mode="r")
+        tf_matrix = csc_matrix(
+            load_npz(f"{config.BM25_INDEX_PATH}/tf_matrix.npz"))
         progress.update(1)
 
         progress.set_postfix_str("loading idf vector")
@@ -250,12 +251,12 @@ def create_bm25_index(database: str) -> "Best_Matcher":
         progress.update(1)
 
         progress.set_postfix_str("calculating average chunk length")
-        chunk_lengths = numpy.sum(tf_matrix, axis=1, keepdims=True)
+        chunk_lengths = numpy.asarray(tf_matrix.sum(axis=1))
         avgdl = float(numpy.mean(chunk_lengths))
         progress.update(1)
 
         progress.set_postfix_str("saving index to disk")
-        numpy.save(f"{config.BM25_INDEX_PATH}/tf_matrix.npy", tf_matrix)
+        save_npz(f"{config.BM25_INDEX_PATH}/tf_matrix.npz", tf_matrix)
         numpy.save(f"{config.BM25_INDEX_PATH}/idf_vector.npy", idf_vector)
         numpy.save(f"{config.BM25_INDEX_PATH}/avgdl.npy", numpy.array(avgdl))
         numpy.save(f"{config.BM25_INDEX_PATH}/chunk_lengths.npy",

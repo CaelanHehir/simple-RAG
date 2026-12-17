@@ -1,7 +1,7 @@
 import numpy
 from typing import List, Dict
 from collections import Counter
-from scipy.sparse import csc_matrix, load_npz, save_npz
+from scipy.sparse import csc_matrix
 from src.design.data_models import MinimalSource
 from src.indexing.indexer import get_chunk_words, tokenize_chunks
 
@@ -30,7 +30,7 @@ def calculate_term_frequency(chunk: MinimalSource, words: Dict[str, int],
 def generate_tf_matrix(chunks: List[MinimalSource],
                        word_dict: Dict[str, int],
                        tokenized_chunks: List[List[str]] | None = None
-                       ) -> numpy.ndarray:
+                       ) -> csc_matrix:
     """ Generates the term frequency matrix for all chunks.
 
     Args:
@@ -41,20 +41,27 @@ def generate_tf_matrix(chunks: List[MinimalSource],
         2D numpy array where tf_matrix[i][j] is the frequency of term j
         in chunk i.
     """
-    nb_chunks = len(chunks)
-    nb_tokens = len(word_dict)
-    tf_matrix = numpy.zeros((nb_chunks, nb_tokens), dtype=numpy.int32)
     tokens_list = (tokenized_chunks if tokenized_chunks is not None
                    else tokenize_chunks(chunks))
+    rows: list[int] = []
+    cols: list[int] = []
+    data: list[int] = []
+    for i, tokens in enumerate(tokens_list):
+        counts = Counter(word_dict[word] for word in tokens)
+        for token, count in counts.items():
+            rows.append(i)
+            cols.append(token)
+            data.append(count)
 
-    for i in range(nb_chunks):
-        calculate_term_frequency(chunks[i], word_dict, nb_tokens, i,
-                                 tf_matrix, chunk_words=tokens_list[i])
+    nb_chunks = len(chunks)
+    nb_tokens = len(word_dict)
+    tf_matrix = csc_matrix((data, (rows, cols)), shape=(nb_chunks, nb_tokens),
+                           dtype=numpy.int32)
 
     return tf_matrix
 
 
-def generate_idf_vector(tf_matrix: numpy.ndarray) -> numpy.ndarray:
+def generate_idf_vector(tf_matrix: csc_matrix) -> numpy.ndarray:
     """ Generates the Inverse Document Frequency (IDF) vector.
 
     Args:
@@ -62,8 +69,8 @@ def generate_idf_vector(tf_matrix: numpy.ndarray) -> numpy.ndarray:
     Returns:
         1D numpy array of IDF scores for each term.
     """
-    nb_chunks = len(tf_matrix)
-    occurrences = numpy.count_nonzero(tf_matrix, axis=0)
+    nb_chunks = tf_matrix.shape[0]
+    occurrences = tf_matrix.getnnz(axis=0)
 
     idf_result: numpy.ndarray = numpy.log((nb_chunks - occurrences + 0.05) /
                                           (occurrences + 0.05))
