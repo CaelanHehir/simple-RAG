@@ -3,28 +3,7 @@ from typing import List, Dict
 from collections import Counter
 from scipy.sparse import csc_matrix
 from src.design.data_models import MinimalSource
-from src.indexing.indexer import get_chunk_words, tokenize_chunks
-
-
-def calculate_term_frequency(chunk: MinimalSource, words: Dict[str, int],
-                             size: int, index: int,
-                             tf_matrix: numpy.ndarray,
-                             chunk_words: List[str] | None = None) -> None:
-    """ Calculates term frequencies for a chunk and updates the TF matrix.
-
-    Args:
-        chunk: The MinimalSource chunk to process.
-        words: Dictionary mapping words to token IDs.
-        size: Total number of unique tokens.
-        index: Row index in the TF matrix for this chunk.
-        tf_matrix: The TF matrix to update in-place.
-        chunk_words: Optional pre-tokenized words for this chunk.
-    """
-    tokens = chunk_words if chunk_words is not None else get_chunk_words(chunk)
-    word_ids = [words[word] for word in tokens]
-
-    if word_ids:
-        tf_matrix[index] = numpy.bincount(word_ids, minlength=size)
+from src.indexing.indexer import tokenize_chunks
 
 
 def generate_tf_matrix(chunks: List[MinimalSource],
@@ -38,7 +17,7 @@ def generate_tf_matrix(chunks: List[MinimalSource],
         word_dict: Dictionary mapping words to token IDs.
         tokenized_chunks: Optional pre-tokenized words for each chunk.
     Returns:
-        2D numpy array where tf_matrix[i][j] is the frequency of term j
+        Sparse CSC matrix where tf_matrix[i, j] is the frequency of term j
         in chunk i.
     """
     tokens_list = (tokenized_chunks if tokenized_chunks is not None

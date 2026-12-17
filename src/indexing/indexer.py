@@ -1,5 +1,4 @@
 import re
-import json
 from typing import List, Dict
 from src.design.data_models import MinimalSource
 
@@ -108,77 +107,4 @@ def build_token_dict_from_tokens(tokenized_chunks: List[List[str]]
         for word in chunk_words:
             if word not in dictionary:
                 dictionary[word] = len(dictionary)
-    return dictionary
-
-
-def build_dictionary(chunks: List[MinimalSource]) -> Dict[str, int]:
-    """ Builds a dictionary of unique words from all chunks.
-
-    Args:
-        chunks: List of MinimalSource chunks to extract words from.
-    Returns:
-        Dictionary mapping words to 0 (for later tokenization).
-    """
-    file_cache: Dict[str, str] = {}
-    dictionary: Dict[str, int] = {}
-    for chunk in chunks:
-        for word in get_chunk_words(chunk, file_cache):
-            if word not in dictionary:
-                dictionary[word] = 0
-
-    return dictionary
-
-
-def merge_dictionaries(dict1: Dict[str, int], dict2: Dict[str, int]
-                       ) -> Dict[str, int]:
-    """ Merges two dictionaries using union operator.
-
-    Args:
-        dict1: First dictionary.
-        dict2: Second dictionary.
-    Returns:
-        Merged dictionary containing all keys from both inputs.
-    """
-    return dict1 | dict2
-
-
-def tokenize_words(dictionary: Dict[str, int]) -> Dict[str, int]:
-    """ Assigns unique token IDs to each word in the dictionary.
-
-    Args:
-        dictionary: Dictionary with words as keys.
-    Returns:
-        Dictionary with words mapped to unique integer token IDs.
-    """
-    i = 0
-    for word in dictionary:
-        dictionary[word] = i
-        i += 1
-
-    return dictionary
-
-
-def generate_token_dict(py_file: str, md_file: str) -> Dict[str, int]:
-    """ Creates a dictionary of all tokens from both python and markdown files
-        in the codebase.
-
-    Args:
-        py_file: File containing the python file chunks.
-        md_file: FIle containing the markdown file chunks.
-    Returns:
-        The token dictionary.
-        """
-    with open(py_file, 'r') as f:
-        python_chunks = [MinimalSource.model_validate(c) for c in json.load(f)]
-    with open(md_file, 'r') as f:
-        markdown_chunks = [
-            MinimalSource.model_validate(c) for c in json.load(f)
-        ]
-
-    py_dict = build_dictionary(python_chunks)
-    md_dict = build_dictionary(markdown_chunks)
-
-    dictionary = merge_dictionaries(py_dict, md_dict)
-    tokenize_words(dictionary)
-
     return dictionary

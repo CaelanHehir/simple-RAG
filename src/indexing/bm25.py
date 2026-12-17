@@ -131,19 +131,6 @@ class Best_Matcher:
         return output
 
 
-def calculate_avg_len(tf_matrix: numpy.ndarray) -> float:
-    """ Calculates the average chunk length from the TF matrix.
-
-    Args:
-        tf_matrix: The term frequency matrix.
-    Returns:
-        Average length of all chunks.
-    """
-    chunk_lengths = numpy.asarray(tf_matrix.sum(axis=1))
-    average = numpy.mean(chunk_lengths)
-    return float(average)
-
-
 def index_exists() -> bool:
     """ Checks if a BM25 index already exists on disk.
 
