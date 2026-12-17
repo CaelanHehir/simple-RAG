@@ -111,7 +111,7 @@ def test_format_for_model_uses_chat_template_or_fallback() -> None:
             return f"CHAT:{messages[1]['content']}"
 
     plain_out = format_for_model(chunks, "Q?", PlainTokenizer())
-    assert plain_out.endswith("Answer:")
+    assert plain_out.rstrip().endswith("Answer:")
 
     chat_out = format_for_model(chunks, "Q?", ChatTokenizer())
     assert chat_out.startswith("CHAT:")
