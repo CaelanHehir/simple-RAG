@@ -1,4 +1,4 @@
-from typing import Any
+from typing import Any, List, Dict, Tuple
 
 import torch
 from transformers import AutoModelForCausalLM, AutoTokenizer
@@ -10,7 +10,7 @@ SYSTEM_PROMPT = (
 )
 
 
-def load_llm(model_name: str) -> tuple[Any, Any]:
+def load_llm(model_name: str) -> Tuple[Any, Any]:
     """Loads a causal LM and tokenizer with automatic device placement.
 
     Args:
@@ -27,7 +27,7 @@ def load_llm(model_name: str) -> tuple[Any, Any]:
     return model, tokenizer
 
 
-def build_prompt(context_chunks: list[tuple[str, str]], question: str) -> str:
+def build_prompt(context_chunks: List[Tuple[str, str]], question: str) -> str:
     """Builds a plain-text prompt for models without a chat template.
 
     Args:
@@ -41,17 +41,14 @@ def build_prompt(context_chunks: list[tuple[str, str]], question: str) -> str:
         for file_path, content in context_chunks
     ]
     context = "\n\n".join(context_parts)
-    return (
-        f"{SYSTEM_PROMPT}\n\n"
-        f"Context:\n{context}\n\n"
-        f"Question: {question}\n"
-        "Answer:"
-    )
+    return (f"{SYSTEM_PROMPT}\n\n"
+            f"Context:\n{context}\n\n"
+            f"Question: {question}\n"
+            "Answer: ")
 
 
-def build_messages(
-    context_chunks: list[tuple[str, str]], question: str
-) -> list[dict[str, str]]:
+def build_messages(context_chunks: List[Tuple[str, str]], question: str
+                   ) -> List[Dict[str, str]]:
     """Builds chat messages for instruction-tuned models.
 
     Args:
@@ -60,23 +57,18 @@ def build_messages(
     Returns:
         List of role/content message dicts for apply_chat_template.
     """
-    context_parts = [
-        f"[Source: {file_path}]\n{content}"
-        for file_path, content in context_chunks
-    ]
+    context_parts = [f"[Source: {file_path}]\n{content}"
+                     for file_path, content in context_chunks]
     context = "\n\n".join(context_parts)
-    return [
-        {"role": "system", "content": SYSTEM_PROMPT},
-        {
-            "role": "user",
-            "content": f"Context:\n{context}\n\nQuestion: {question}",
-        },
-    ]
+    return [{"role": "system",
+             "content": SYSTEM_PROMPT},
+            {"role": "user",
+             "content": f"Context:\n{context}\n\nQuestion: {question}",
+            }]
 
 
-def format_for_model(
-    context_chunks: list[tuple[str, str]], question: str, tokenizer: Any
-) -> str:
+def format_for_model(context_chunks: List[Tuple[str, str]],
+                     question: str, tokenizer: Any) -> str:
     """Formats the prompt using the tokenizer's chat template if available."""
     if getattr(tokenizer, "chat_template", None):
         messages = build_messages(context_chunks, question)
@@ -98,7 +90,7 @@ def format_for_model(
     return build_prompt(context_chunks, question)
 
 
-def add_sources(answer: str, context_chunks: list[tuple[str, str]]) -> str:
+def add_sources(answer: str, context_chunks: List[Tuple[str, str]]) -> str:
     """Appends unique retrieved source file paths to the answer.
 
     Args:
@@ -115,13 +107,12 @@ def add_sources(answer: str, context_chunks: list[tuple[str, str]]) -> str:
     return f"{answer}\n\nSources:\n{sources_block}"
 
 
-def generate_answer(
-    context_chunks: list[tuple[str, str]],
-    question: str,
-    model: Any,
-    tokenizer: Any,
-    max_new_tokens: int = 256,
-) -> str:
+def generate_answer(context_chunks: List[Tuple[str, str]],
+                    question: str,
+                    model: Any,
+                    tokenizer: Any,
+                    max_new_tokens: int = 256
+                    ) -> str:
     """Generates an answer using the LLM with provided context.
 
     Args:
