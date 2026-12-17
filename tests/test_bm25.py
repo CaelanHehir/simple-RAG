@@ -52,7 +52,7 @@ def test_bm25_ranking_and_round_trip(sample_corpus: Path) -> None:
     assert index_exists()
     assert Path(f"{config.BM25_INDEX_PATH}/chunk_lengths.npy").exists()
 
-    expected_lengths = numpy.sum(bm.tf_matrix, axis=1, keepdims=True)
+    expected_lengths = numpy.asarray(bm.tf_matrix.sum(axis=1))
     assert numpy.array_equal(bm.chunk_lengths, expected_lengths)
 
     q = UnansweredQuestion(question="how does allocate_kv_cache work?")
