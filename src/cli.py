@@ -4,7 +4,8 @@ from pathlib import Path
 from tqdm.auto import tqdm  # type: ignore[import-untyped]
 
 import src.design.config as config
-from src.design.data_models import (MinimalAnswer, StudentSearchResults,
+from src.design.data_models import (MinimalAnswer, MinimalSearchResults,
+                                    StudentSearchResults,
                                     StudentSearchResultsAndAnswer,
                                     UnansweredQuestion)
 from src.indexing.bm25 import Best_Matcher, create_bm25_index
@@ -39,8 +40,49 @@ def save_json(data: dict[str, Any], output_path: Path) -> None:
         json.dump(data, fd, indent=4)
 
 
+def format_search_results(search_result: MinimalSearchResults, k: int,
+                          as_json: bool = False) -> str:
+    """Formats search results as human-readable text or JSON.
+
+    Args:
+        search_result: Retrieved chunks for a single question.
+        k: The number of retrieved chunks requested.
+        as_json: If True, return a JSON string instead of readable text.
+    Returns:
+        Formatted search results string.
+    """
+    if as_json:
+        data = {
+            "question_id": search_result.question_id,
+            "question_str": search_result.question_str,
+            "retrieved_sources": [
+                source.model_dump()
+                for source in search_result.retrieved_sources
+            ],
+            "k": k,
+        }
+        return json.dumps(data, indent=4)
+
+    lines = [f"\nTop {len(search_result.retrieved_sources)} results for: "
+             f"{search_result.question_str}\n"]
+    for idx, src in enumerate(search_result.retrieved_sources, start=1):
+        span = f"[{src.first_character_index}:{src.last_character_index}]"
+        lines.append(f"{idx}. {src.file_path} {span}")
+        try:
+            snippet = read_source_text(src.file_path,
+                                       src.first_character_index,
+                                       src.last_character_index)
+            preview = " ".join(snippet.split())
+            if len(preview) > 160:
+                preview = preview[:157] + "..."
+            lines.append(f"   {preview}")
+        except OSError:
+            lines.append("   <source file unavailable>")
+    return "\n".join(lines)
+
+
 class CLI:
-    """ Command-line interface for the RAG system using Python Fire.
+    """Command-line interface for the RAG system.
 
     Provides methods to index documents, search queries, answer questions,
     and evaluate retrieval performance.
@@ -65,13 +107,15 @@ class CLI:
 
         tqdm.write(f"Indices saved under {config.BM25_OUTPUT_PATH}")
 
-    def search(self, question: str, k: int = config.K_VALUE) -> None:
-        """ Searches the bm25 index and returns the top k chunks most relevant
-            to the given question.
+    def search(self, question: str, k: int = config.K_VALUE,
+               as_json: bool = False) -> None:
+        """Searches the bm25 index and displays the top k chunks most relevant
+        to the given question.
 
         Args:
-            question: A string containing a question about the codebase
+            question: A string containing a question about the codebase.
             k: The number of relevant chunks to find.
+            as_json: If True, output results as raw JSON.
         """
         config.K_VALUE = int(k)
         with tqdm(total=2, desc="Searching question", unit="step") as progress:
@@ -82,14 +126,9 @@ class CLI:
             search_result = bm.get_top_k_chunks(query)
             progress.update(1)
 
-        data = {"question_id": search_result.question_id,
-                "question_str": search_result.question_str,
-                "retrieved_sources": [
-                    source.model_dump()
-                    for source in search_result.retrieved_sources],
-                "k": int(k)}
-
-        tqdm.write(f"\nSearch results: \n{json.dumps(data, indent=4)}")
+        formatted = format_search_results(search_result, int(k),
+                                          as_json=as_json)
+        tqdm.write(formatted)
 
     def search_dataset(self, dataset_path: str = config.DOCS_Q_PATH,
                        k: int = config.K_VALUE,
@@ -115,15 +154,14 @@ class CLI:
 
     def answer(self, question: str, k: int = config.K_VALUE,
                model_name: str = config.MODEL_NAME) -> str:
-        """ Generates an answer to the given question.
+        """Generates an answer to the given question.
 
         Args:
-            student_search_results_path: Path to the search results JSON file.
-            save_directory: Directory to save the answers.
+            question: A string containing a question about the codebase.
+            k: The number of relevant chunks to retrieve as context.
             model_name: The LLM model to use for generation.
         """
-        from transformers import AutoModelForCausalLM, AutoTokenizer
-        from src.responses.responder import generate_answer
+        from src.responses.responder import generate_answer, load_llm
 
         config.K_VALUE = int(k)
         with tqdm(total=4, desc="Answering question", unit="step") as progress:
@@ -141,8 +179,7 @@ class CLI:
                 for source in search_result.retrieved_sources]
             progress.update(1)
 
-            model = AutoModelForCausalLM.from_pretrained(model_name)
-            tokenizer = AutoTokenizer.from_pretrained(model_name)
+            model, tokenizer = load_llm(model_name)
             progress.update(1)
 
             answer_text = generate_answer(contexts, question, model,
@@ -161,8 +198,7 @@ class CLI:
             save_directory: Directory to save the answers.
             model_name: The LLM model to use for generation.
         """
-        from transformers import AutoModelForCausalLM, AutoTokenizer
-        from src.responses.responder import generate_answer
+        from src.responses.responder import generate_answer, load_llm
 
         with open(student_search_results_path, "r") as fd:
             raw = json.load(fd)
@@ -172,8 +208,7 @@ class CLI:
             f"Loaded {len(search_data.search_results)} questions from "
             f"{student_search_results_path}")
 
-        model = AutoModelForCausalLM.from_pretrained(model_name)
-        tokenizer = AutoTokenizer.from_pretrained(model_name)
+        model, tokenizer = load_llm(model_name)
 
         answers = []
         total = len(search_data.search_results)
