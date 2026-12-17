@@ -63,8 +63,7 @@ def build_messages(context_chunks: List[Tuple[str, str]], question: str
     return [{"role": "system",
              "content": SYSTEM_PROMPT},
             {"role": "user",
-             "content": f"Context:\n{context}\n\nQuestion: {question}",
-            }]
+             "content": f"Context:\n{context}\n\nQuestion: {question}"}]
 
 
 def format_for_model(context_chunks: List[Tuple[str, str]],
