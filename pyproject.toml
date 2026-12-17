@@ -1,18 +1,24 @@
 [project]
 name = "r-a-g"
 version = "0.1.0"
-description = "Add your description here"
+description = "A RAG pipeline over the vLLM codebase"
 readme = "README.md"
 requires-python = "==3.12.*"
 dependencies = [
     "flake8",
     "mypy",
+    "pytest",
     "numpy",
     "pydantic",
     "uuid",
     "torch",
     "transformers",
-    "fire",
     "accelerate",
-    "tqdm"
+    "tqdm",
+    "scipy",
+    "scipy-stubs"
 ]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
