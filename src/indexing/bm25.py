@@ -25,12 +25,18 @@ class Best_Matcher:
     """
     def __init__(self, tf_matrix: numpy.ndarray, idf_vector: numpy.ndarray,
                  avgdl: float, term_dict: dict[str, int],
-                 chunk_data: List[MinimalSource]) -> None:
+                 chunk_data: List[MinimalSource],
+                 chunk_lengths: numpy.ndarray | None = None) -> None:
         self.tf_matrix = tf_matrix
         self.idf_vector = idf_vector
         self.avgdl = avgdl
         self.term_dict = term_dict
         self.chunk_data = chunk_data
+        if chunk_lengths is None:
+            self.chunk_lengths: numpy.ndarray = numpy.sum(
+                tf_matrix, axis=1, keepdims=True)
+        else:
+            self.chunk_lengths = chunk_lengths.reshape(-1, 1)
 
     @classmethod
     def init_bm25(cls, database: str) -> "Best_Matcher":
@@ -66,10 +72,10 @@ class Best_Matcher:
 
         tf = self.tf_matrix[:, term_ids].astype(numpy.float32)
         idf = self.idf_vector[term_ids]
-        chunk_lengths = numpy.sum(self.tf_matrix, axis=1, keepdims=True)
 
-        norm = config.TF_K1 * (1 - config.LN_B +
-                               (chunk_lengths / self.avgdl) * config.LN_B) + tf
+        norm = config.TF_K1 * (
+            1 - config.LN_B +
+            (self.chunk_lengths / self.avgdl) * config.LN_B) + tf
         normalized_tf = (tf * (config.TF_K1 + 1)) / norm
 
         scores: numpy.ndarray = (normalized_tf * idf).sum(axis=1)
@@ -186,8 +192,13 @@ def load_bm25_index() -> "Best_Matcher":
             md_chunks = [MinimalSource(**c) for c in json.load(fd)]
         progress.update(1)
 
+    chunk_lengths_path = Path(f"{config.BM25_INDEX_PATH}/chunk_lengths.npy")
+    chunk_lengths = (numpy.load(chunk_lengths_path)
+                     if chunk_lengths_path.exists() else None)
+
     chunk_data = py_chunks + md_chunks
-    return Best_Matcher(tf_matrix, idf_vector, avgdl, term_dict, chunk_data)
+    return Best_Matcher(tf_matrix, idf_vector, avgdl, term_dict, chunk_data,
+                        chunk_lengths=chunk_lengths)
 
 
 def create_bm25_index(database: str) -> "Best_Matcher":
@@ -202,7 +213,8 @@ def create_bm25_index(database: str) -> "Best_Matcher":
     """
     from src.chunking.python_chunker import py_chunker
     from src.chunking.markdown_chunker import md_chunker
-    from src.indexing.indexer import generate_token_dict
+    from src.indexing.indexer import (build_token_dict_from_tokens,
+                                      tokenize_chunks)
     from src.indexing.tf_calculator import (generate_tf_matrix,
                                             generate_idf_vector)
 
@@ -224,12 +236,13 @@ def create_bm25_index(database: str) -> "Best_Matcher":
         progress.update(1)
 
         progress.set_postfix_str("creating word dictionary")
-        term_dict = generate_token_dict(config.PY_CHUNK_DATA,
-                                        config.MD_CHUNK_DATA)
+        tokenized_chunks = tokenize_chunks(chunk_data)
+        term_dict = build_token_dict_from_tokens(tokenized_chunks)
         progress.update(1)
 
         progress.set_postfix_str("generating term-frequency matrix")
-        tf_matrix = generate_tf_matrix(chunk_data, term_dict)
+        tf_matrix = generate_tf_matrix(chunk_data, term_dict,
+                                       tokenized_chunks=tokenized_chunks)
         progress.update(1)
 
         progress.set_postfix_str("generating inverse term-frequency vector")
@@ -237,15 +250,19 @@ def create_bm25_index(database: str) -> "Best_Matcher":
         progress.update(1)
 
         progress.set_postfix_str("calculating average chunk length")
-        avgdl = calculate_avg_len(tf_matrix)
+        chunk_lengths = numpy.sum(tf_matrix, axis=1, keepdims=True)
+        avgdl = float(numpy.mean(chunk_lengths))
         progress.update(1)
 
         progress.set_postfix_str("saving index to disk")
         numpy.save(f"{config.BM25_INDEX_PATH}/tf_matrix.npy", tf_matrix)
         numpy.save(f"{config.BM25_INDEX_PATH}/idf_vector.npy", idf_vector)
         numpy.save(f"{config.BM25_INDEX_PATH}/avgdl.npy", numpy.array(avgdl))
+        numpy.save(f"{config.BM25_INDEX_PATH}/chunk_lengths.npy",
+                   chunk_lengths)
         with open(f"{config.BM25_INDEX_PATH}/term_dict.json", "w") as fd:
             json.dump(term_dict, fd, indent=4)
         progress.update(1)
 
-    return Best_Matcher(tf_matrix, idf_vector, avgdl, term_dict, chunk_data)
+    return Best_Matcher(tf_matrix, idf_vector, avgdl, term_dict, chunk_data,
+                        chunk_lengths=chunk_lengths)

@@ -47,17 +47,25 @@ def get_source_name_words(chunk: MinimalSource) -> List[str]:
     return boosted_words
 
 
-def get_chunk_words(chunk: MinimalSource) -> List[str]:
+def get_chunk_words(chunk: MinimalSource,
+                    file_cache: Dict[str, str] | None = None) -> List[str]:
     """ Extracts and expands words from a chunk.
 
     Args:
         chunk: The MinimalSource chunk.
+        file_cache: Optional cache mapping file paths to file contents.
     Returns:
         List of expanded words from the chunk with source name boosting.
     """
     file = chunk.file_path
-    with open(file, 'r') as fd:
-        file_data = fd.read()
+    if file_cache is not None:
+        if file not in file_cache:
+            with open(file, 'r') as fd:
+                file_cache[file] = fd.read()
+        file_data = file_cache[file]
+    else:
+        with open(file, 'r') as fd:
+            file_data = fd.read()
 
     start = chunk.first_character_index
     end = chunk.last_character_index
@@ -74,6 +82,35 @@ def get_chunk_words(chunk: MinimalSource) -> List[str]:
     return expanded_words
 
 
+def tokenize_chunks(chunks: List[MinimalSource]) -> List[List[str]]:
+    """Tokenizes all chunks while reading each source file from disk once.
+
+    Args:
+        chunks: List of MinimalSource chunks to tokenize.
+    Returns:
+        List of token lists, aligned with the input chunks.
+    """
+    file_cache: Dict[str, str] = {}
+    return [get_chunk_words(chunk, file_cache) for chunk in chunks]
+
+
+def build_token_dict_from_tokens(tokenized_chunks: List[List[str]]
+                                 ) -> Dict[str, int]:
+    """Builds a token-to-ID dictionary from pre-tokenized chunks.
+
+    Args:
+        tokenized_chunks: List of word lists, one per chunk.
+    Returns:
+        Dictionary mapping each unique token to a sequential integer ID.
+    """
+    dictionary: Dict[str, int] = {}
+    for chunk_words in tokenized_chunks:
+        for word in chunk_words:
+            if word not in dictionary:
+                dictionary[word] = len(dictionary)
+    return dictionary
+
+
 def build_dictionary(chunks: List[MinimalSource]) -> Dict[str, int]:
     """ Builds a dictionary of unique words from all chunks.
 
@@ -82,14 +119,12 @@ def build_dictionary(chunks: List[MinimalSource]) -> Dict[str, int]:
     Returns:
         Dictionary mapping words to 0 (for later tokenization).
     """
-    words = []
-    for chunk in chunks:
-        words += get_chunk_words(chunk)
-
+    file_cache: Dict[str, str] = {}
     dictionary: Dict[str, int] = {}
-    for i in range(len(words)):
-        if words[i] not in dictionary:
-            dictionary[words[i]] = 0
+    for chunk in chunks:
+        for word in get_chunk_words(chunk, file_cache):
+            if word not in dictionary:
+                dictionary[word] = 0
 
     return dictionary
 
