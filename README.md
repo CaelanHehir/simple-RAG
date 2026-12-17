@@ -59,7 +59,7 @@ The ingestion step applies different chunking strategies depending on the file t
  
 **Markdown and text files** are split based on the highest level header in the given file.
 
-If any chunk exceeds the `--max-chunk-size` limit (default: 2000 characters), it is further split into two equal parts, until it conforms to the size limit.
+If any chunk exceeds the `--max-chunk-size` limit (default: 2000 characters), Markdown chunks are first recursively split on lower-level subheadings (`##`, `###`, etc.) when present; oversized Python chunks (and Markdown sections with no further subheadings) are split using a fixed sliding window of `--max-chunk-size` characters with a 400-character overlap (`OVERLAP = 400`).
  
 Chunks store their `file_path`, `first_character_index`, and `last_character_index` so that any retrieved chunk can be traced back to an exact location in the source file.
 
