@@ -28,8 +28,9 @@ PIP_CACHE_DIR = $(CURDIR)/$(PIP_CACHE)
 XDG_CACHE_DIR = $(CURDIR)/$(XDG_CACHE)
 TORCH_CACHE_DIR = $(CURDIR)/$(TORCH_CACHE)
 
+HF_HUB_DISABLE_XET ?= 1
 UV_SETUP = UV_CACHE_DIR="$(UV_CACHE_DIR)" UV_LINK_MODE=copy
-HF_SETUP = HF_HOME="$(HF_CACHE_DIR)" HUGGINGFACE_HUB_CACHE="$(HF_CACHE_DIR)/hub" TRANSFORMERS_CACHE="$(HF_CACHE_DIR)/transformers"
+HF_SETUP = HF_HOME="$(HF_CACHE_DIR)" HUGGINGFACE_HUB_CACHE="$(HF_CACHE_DIR)/hub" TRANSFORMERS_CACHE="$(HF_CACHE_DIR)/transformers" HF_HUB_DISABLE_XET="$(HF_HUB_DISABLE_XET)"
 PIP_SETUP = PIP_CACHE_DIR="$(PIP_CACHE_DIR)"
 TORCH_SETUP = TORCH_HOME="$(TORCH_CACHE_DIR)"
 
@@ -58,13 +59,9 @@ RESET = \033[0m
 install:
 	@echo "$(BOLD)Initializing project environment:$(RESET)"
 
-	@echo "$(YELLOW)Creating virtual environment...$(RESET)"
-	@python3 -m venv $(VENV) > /dev/null 2>&1
-	@echo "$(GREEN)Virtual environment setup complete\n$(RESET)"
-
 	@mkdir -p "$(UV_CACHE_DIR)" "$(HF_CACHE_DIR)/hub" "$(HF_CACHE_DIR)/transformers" "$(PIP_CACHE_DIR)" "$(XDG_CACHE_DIR)" "$(TORCH_CACHE_DIR)"
 
-	@echo "$(YELLOW)Installing dependencies...$(RESET)"
+	@echo "$(YELLOW)Creating virtual environment and installing dependencies...$(RESET)"
 	@$(CACHE_SETUP) uv sync
 	@echo "$(GREEN)All dependencies successfully installed$(RESET)"
 
@@ -81,22 +78,25 @@ download-data:
 
 
 run:
-	@$(CACHE_SETUP) uv run python -m src
+	@$(CACHE_SETUP) uv run python -m src $(ARGS)
 
 run-index:
 	@$(CACHE_SETUP) uv run python -m src index $(ARGS)
 
 run-search:
-	@$(CACHE_SETUP) uv run python -m src search "$(ARGS)"
+	@$(CACHE_SETUP) uv run python -m src search $(ARGS)
 
 run-search-dataset:
-	@$(CACHE_SETUP) uv run python -m src search_dataset "$(ARGS)"
+	@$(CACHE_SETUP) uv run python -m src search-dataset $(ARGS)
 
 run-answer:
-	@$(CACHE_SETUP) uv run python -m src answer "$(ARGS)"
+	@$(CACHE_SETUP) uv run python -m src answer $(ARGS)
 
 run-answer-dataset:
-	@$(CACHE_SETUP) uv run python -m src answer_dataset "$(ARGS)"
+	@$(CACHE_SETUP) uv run python -m src answer-dataset $(ARGS)
+
+run-evaluate:
+	@$(CACHE_SETUP) uv run python -m src evaluate $(ARGS)
 
 
 lint:
@@ -104,13 +104,18 @@ lint:
 
 	@echo "$(YELLOW)Running flake8...$(RESET)"
 	@$(CACHE_SETUP) $(PYTHON) -m flake8 src
-	@echo "$(GREEN)No norm errors found$(RESET)"
+	@echo "$(GREEN)No formatting errors found$(RESET)"
 
 	@echo "\n$(YELLOW)Running mypy...$(RESET)"
 	@$(CACHE_SETUP) $(PYTHON) -m mypy src $(MYPY_FLAGS)
 	@echo "$(GREEN)No typing errors found$(RESET)"
 
 	@echo "\n$(SUCCESS)Success: no errors found in source code!$(RESET)"
+
+
+test:
+	@echo "$(BOLD)Running test suite:$(RESET)"
+	@$(CACHE_SETUP) $(PYTHON) -m pytest tests -v
 
 
 debug:
